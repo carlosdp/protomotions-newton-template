@@ -1,118 +1,155 @@
-# ProtoMotions + Isaac Lab 3 Newton compatibility scaffold
+# ProtoMotions standalone Newton UV template
 
-This repository tracks the downstream path toward running ProtoMotions MLP
-mimic training on Isaac Lab 3's kit-less `newton_mjwarp` backend.
+This is a ready-to-use downstream [uv](https://docs.astral.sh/uv/) project for
+training ProtoMotions' SMPL MLP mimic policy with ProtoMotions' standalone
+`--simulator newton` backend.
 
-> [!IMPORTANT]
-> The current ProtoMotions package does **not** interoperate with Isaac Lab 3
-> without source changes. This repository therefore does not claim to run the
-> ProtoMotions AMASS MLP-mimic experiment today. It provides a reproducible
-> compatibility audit and the closest valid end-to-end proof: Isaac Lab 3's
-> upstream humanoid MLP policy training on `newton_mjwarp`.
+> [!NOTE]
+> The repository name is historical and potentially misleading. This project
+> does **not** use Isaac Lab, Isaac Sim, Omniverse Kit, or Isaac Lab 3's
+> `newton_mjwarp` backend. It uses the independent Newton integration already
+> implemented in ProtoMotions.
 
-No ProtoMotions or Isaac Lab source is copied here.
+No ProtoMotions source is copied into this repository. The project installs
+ProtoMotions from
+[`carlosdp/ProtoMotions`](https://github.com/carlosdp/ProtoMotions/tree/codex/protomotions-pypi-uv-packaging)
+and owns only its downstream experiment configuration.
 
-## Current compatibility status
+## Included stack
 
-| Layer | ProtoMotions package/fork branch | Isaac Lab 3 beta 2 | Result |
-|---|---|---|---|
-| Python | `>=3.8,<3.13`; Isaac Lab extra is Python 3.11-only | Python 3.12 | Incompatible |
-| PyTorch | `>=2.2,<2.8`; Isaac Lab 2 extra pins 2.7.0 | 2.10.0 + CUDA 12.8 | Incompatible |
-| Distribution | ProtoMotions is installable from its packaging branch | Isaac Lab 3 packages are local packages in its source tree | Source checkout required |
-| Startup | ProtoMotions always creates Isaac Lab 2 `AppLauncher`/Kit | `newton_mjwarp` can run kit-less | Adapter changes required |
-| Physics config | Isaac Lab 2 `SimulationCfg(..., physx=PhysxCfg(...))` | `SimulationCfg(..., physics=NewtonCfg(...))` | Adapter changes required |
-| Runtime arrays | Direct Torch tensors | Warp-backed proxy arrays with explicit Torch views | Adapter changes required |
+- ProtoMotions 3.1 from `codex/protomotions-pypi-uv-packaging`
+- ProtoMotions' `newton` extra
+- NVIDIA Newton 1.0 and MuJoCo 3.5
+- PyTorch 2.7.0 from the CUDA 12.8 wheel index
+- Python 3.11 on Linux x86_64
 
-See [the evidence and migration boundary](docs/compatibility.md) for the exact
-contracts that were inspected.
+Newton is GPU accelerated but does not launch Isaac Sim or Kit. A compute-only
+NVIDIA container is sufficient; Vulkan, the NVIDIA `graphics` container
+capability, and Isaac Sim EULA acceptance are not required.
 
-## Closest valid path
+## Prerequisites
 
-The following runs the upstream Isaac Lab 3 humanoid environment with an MLP
-actor and critic, RSL-RL PPO, and MJWarp physics. It does **not** load
-ProtoMotions, AMASS motions, or the ProtoMotions mimic reward.
+- Linux x86_64
+- Python 3.11
+- an NVIDIA GPU and driver compatible with the CUDA 12.8 PyTorch wheels
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.11.32 or newer
+- Git and [Git LFS](https://git-lfs.com/)
+- a ProtoMotions MotionLib `.pt` file prepared from AMASS
 
-Prerequisites:
+The ProtoMotions Git dependency uses Git LFS so its packaged SMPL MJCF and mesh
+assets are materialized rather than installed as pointer files.
 
-- Ubuntu 22.04 or 24.04 on x86_64
-- an NVIDIA GPU and driver capable of running the CUDA 12.8 PyTorch wheels
-- Git and [uv](https://docs.astral.sh/uv/)
-- enough free disk for the Isaac Lab source environment and CUDA wheels
+## Install
 
 ```bash
-git clone \
-  --branch release/3.0.0-beta2 \
-  --depth 1 \
-  https://github.com/isaac-sim/IsaacLab.git
-
+git lfs install
 git clone https://github.com/carlosdp/protomotions-isaaclab-newton-template.git
-
-./protomotions-isaaclab-newton-template/scripts/run_upstream_newton_humanoid.sh \
-  ./IsaacLab
+cd protomotions-isaaclab-newton-template
+uv sync --locked
 ```
 
-The bounded default run is equivalent to:
+No ProtoMotions checkout or Isaac Lab installation is required.
+
+ProtoMotions currently pins `openmesh==1.2.1`, whose source archive predates
+CMake 4. The project sets `CMAKE_POLICY_VERSION_MINIMUM=3.5` only for the
+isolated OpenMesh build through uv's package-specific build variables. No
+global CMake or shell configuration is changed.
+
+## Prepare AMASS
+
+Follow ProtoMotions'
+[AMASS preparation guide](https://protomotions.github.io/getting_started/amass_preparation.html)
+to create a MotionLib `.pt` file. Keep datasets and generated motion files
+outside this repository and pass an absolute path at runtime.
+
+The downstream experiment in
+[`experiments/smpl_amass_mlp.py`](experiments/smpl_amass_mlp.py) matches the
+flat-terrain environment, observations, rewards, termination, evaluator,
+six-layer actor, and four-layer critic used by ProtoMotions'
+`examples/experiments/mimic/mlp.py`. All framework and simulator code comes
+from the installed distribution.
+
+## Train
+
+The upstream-scale four-GPU command is:
 
 ```bash
-uv run --no-sync train \
-  --rl_library rsl_rl \
-  --task Isaac-Humanoid-Direct-v0 \
-  --num_envs 64 \
-  --max_iterations 1 \
-  physics=newton_mjwarp
+uv run protomotions train \
+  --robot-name smpl \
+  --simulator newton \
+  --experiment-path experiments/smpl_amass_mlp.py \
+  --experiment-name smpl_amass_newton_mlp \
+  --motion-file /absolute/path/to/amass_train.pt \
+  --num-envs 8192 \
+  --batch-size 8192 \
+  --ngpu 4 \
+  --headless true
 ```
 
-It is fully headless by default. `newton_mjwarp` does not launch Isaac Sim or
-Kit, so this path does not require Vulkan/graphics driver capabilities or Isaac
-Sim EULA acceptance. Do not add a renderer, camera, livestream, or visualizer
-option if you want to preserve that constraint.
+Results, checkpoints, and resolved configurations are written beneath
+`results/smpl_amass_newton_mlp/`.
 
-The wrapper runs `uv sync` in the Isaac Lab checkout, verifies the OpenUSD
-imports, and repairs the currently observed `usd-core`/`usd-exchange`
-overlapping-file installation order when necessary. It then performs one
-training iteration and exits. Override the bounds only when desired:
+For a bounded single-GPU startup check:
 
 ```bash
-NUM_ENVS=256 MAX_ITERATIONS=10 RUN_TIMEOUT_SECONDS=900 \
-  ./scripts/run_upstream_newton_humanoid.sh /path/to/IsaacLab
+timeout --signal=INT --kill-after=20s 300s \
+  uv run protomotions train \
+    --robot-name smpl \
+    --simulator newton \
+    --experiment-path experiments/smpl_amass_mlp.py \
+    --experiment-name smpl_amass_newton_smoke \
+    --motion-file /absolute/path/to/amass_train.pt \
+    --num-envs 64 \
+    --batch-size 64 \
+    --ngpu 1 \
+    --headless true \
+    --training-max-steps 2048
 ```
 
-## Run the compatibility audit
+ProtoMotions collects 32 environment steps per PPO epoch, so
+`64 environments × 32 steps = 2048` executes exactly one rollout and
+optimization epoch. Values below that are rounded down to zero epochs. The
+timeout bounds simulator compilation, environment construction, rollout, and
+optimization. Remove it and choose production-scale values only after this
+smoke run completes.
 
-The audit uses only Python's standard library. Point it at local checkouts to
-verify the package and source contracts described above:
+## Validate
+
+Run the package, CUDA, Newton, and bundled-asset preflight:
 
 ```bash
-uv run python scripts/audit_compatibility.py \
-  --protomotions-root /path/to/ProtoMotions \
-  --isaaclab-root /path/to/IsaacLab
+uv run python scripts/check_install.py
+uv run protomotions info --json
+uv run protomotions train --help
+uv run python -m py_compile experiments/smpl_amass_mlp.py
+uv pip check
 ```
 
-The expected result is `BLOCKED`, with every known incompatibility detected.
-That is a successful audit of the current state, not a runnable integration.
+To verify downstream configuration composition without starting the simulator:
 
-## Why there is no downstream lockfile
+```bash
+uv run protomotions train \
+  --robot-name smpl \
+  --simulator newton \
+  --experiment-path experiments/smpl_amass_mlp.py \
+  --experiment-name smpl_amass_newton_config_check \
+  --motion-file /absolute/path/to/amass_train.pt \
+  --num-envs 64 \
+  --batch-size 64 \
+  --ngpu 1 \
+  --headless true \
+  --create-config-only
+```
 
-Isaac Lab 3 beta 2 is not currently published as the full set of Python
-packages needed by Newton. Its root project resolves local packages such as
-`isaaclab-newton`, `isaaclab-physx`, and `isaaclab-tasks` from one source
-checkout. A lockfile in this repository would either contain unavailable
-packages or hide path dependencies into a particular checkout. The Isaac Lab
-source checkout owns the environment and lock generated by `uv sync` for the
-closest-valid proof.
+## Updating
 
-## What must change before ProtoMotions mimic can run
+Review the ProtoMotions branch and simulator dependency changes before
+refreshing this Linux lock:
 
-ProtoMotions itself needs an Isaac Lab 3 integration before this repository can
-become the requested MLP-mimic downstream project. At minimum:
+```bash
+uv lock --upgrade
+uv sync --locked
+uv pip check
+```
 
-1. add a Python 3.12/Torch 2.10-compatible dependency target that does not
-   select the Isaac Lab 2.3/Isaac Sim stack;
-2. add a kit-less launch path and a `newton_mjwarp` physics configuration;
-3. migrate moved Isaac Lab imports and scene/spawner APIs;
-4. adapt state, action, contact, reset, and write paths to Isaac Lab 3's
-   Warp-backed data interfaces;
-5. validate the ProtoMotions mimic task and reward semantics against MJWarp.
-
-Until those changes land in ProtoMotions, the current Isaac Lab 2 template
-remains the supported downstream Isaac Lab path.
+Commit `uv.lock` whenever the tested package set changes.

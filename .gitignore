@@ -1,10 +1,7 @@
 .DS_Store
-.python-version
 .venv/
 __pycache__/
 *.py[cod]
 
-# The closest-valid proof writes logs and a lock in the Isaac Lab checkout,
-# not in this repository.
-logs/
-uv.lock
+results/
+wandb/
