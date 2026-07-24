@@ -1,0 +1,14 @@
+[project]
+name = "protomotions-isaaclab-newton-compatibility"
+version = "0.1.0"
+description = "Compatibility audit and upstream Newton proof for a future ProtoMotions Isaac Lab 3 integration"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+authors = [
+  { name = "Carlos Del Prado" },
+]
+dependencies = []
+
+[tool.uv]
+package = false
