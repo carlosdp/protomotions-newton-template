@@ -4,12 +4,6 @@ This is a ready-to-use downstream [uv](https://docs.astral.sh/uv/) project for
 training ProtoMotions' SMPL MLP mimic policy with ProtoMotions' standalone
 `--simulator newton` backend.
 
-> [!NOTE]
-> The repository name is historical and potentially misleading. This project
-> does **not** use Isaac Lab, Isaac Sim, Omniverse Kit, or Isaac Lab 3's
-> `newton_mjwarp` backend. It uses the independent Newton integration already
-> implemented in ProtoMotions.
-
 No ProtoMotions source is copied into this repository. The project installs
 ProtoMotions from
 [`carlosdp/ProtoMotions`](https://github.com/carlosdp/ProtoMotions/tree/codex/protomotions-pypi-uv-packaging)
@@ -23,9 +17,8 @@ and owns only its downstream experiment configuration.
 - PyTorch 2.7.0 from the CUDA 12.8 wheel index
 - Python 3.11 on Linux x86_64
 
-Newton is GPU accelerated but does not launch Isaac Sim or Kit. A compute-only
-NVIDIA container is sufficient; Vulkan, the NVIDIA `graphics` container
-capability, and Isaac Sim EULA acceptance are not required.
+Newton is GPU accelerated. A compute-only NVIDIA container is sufficient;
+Vulkan and the NVIDIA `graphics` container capability are not required.
 
 ## Prerequisites
 
@@ -43,12 +36,12 @@ assets are materialized rather than installed as pointer files.
 
 ```bash
 git lfs install
-git clone https://github.com/carlosdp/protomotions-isaaclab-newton-template.git
-cd protomotions-isaaclab-newton-template
+git clone <repository-url> protomotions-newton-template
+cd protomotions-newton-template
 uv sync --locked
 ```
 
-No ProtoMotions checkout or Isaac Lab installation is required.
+No ProtoMotions checkout or separate simulator installation is required.
 
 ProtoMotions currently pins `openmesh==1.2.1`, whose source archive predates
 CMake 4. The project sets `CMAKE_POLICY_VERSION_MINIMUM=3.5` only for the
