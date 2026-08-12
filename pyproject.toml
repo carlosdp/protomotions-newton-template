@@ -22,7 +22,7 @@ url = "https://download.pytorch.org/whl/cu128"
 explicit = true
 
 [tool.uv.sources]
-protomotions = { git = "https://github.com/carlosdp/ProtoMotions.git", branch = "codex/protomotions-pypi-uv-packaging", lfs = true }
+protomotions = { git = "https://github.com/NVlabs/ProtoMotions.git", branch = "main", lfs = true }
 torch = { index = "pytorch-cu128" }
 
 [tool.uv.extra-build-variables]

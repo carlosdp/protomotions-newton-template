@@ -6,12 +6,12 @@ training ProtoMotions' SMPL MLP mimic policy with ProtoMotions' standalone
 
 No ProtoMotions source is copied into this repository. The project installs
 ProtoMotions from
-[`carlosdp/ProtoMotions`](https://github.com/carlosdp/ProtoMotions/tree/codex/protomotions-pypi-uv-packaging)
+[`NVlabs/ProtoMotions`](https://github.com/NVlabs/ProtoMotions/tree/main)
 and owns only its downstream experiment configuration.
 
 ## Included stack
 
-- ProtoMotions 3.1 from `codex/protomotions-pypi-uv-packaging`
+- ProtoMotions 3.1 from upstream `main`
 - ProtoMotions' `newton` extra
 - NVIDIA Newton 1.0 and MuJoCo 3.5
 - PyTorch 2.7.0 from the CUDA 12.8 wheel index
